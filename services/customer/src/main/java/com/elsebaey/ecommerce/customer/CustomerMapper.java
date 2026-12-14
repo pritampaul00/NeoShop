@@ -6,7 +6,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class CustomerMapper {
     public Customer toCustomer(@Valid CustomerRequest request) {
-        if (request == null) return null;
+        if (request == null)
+            return null;
 
         return Customer.builder()
                 .id(request.id())
@@ -23,7 +24,6 @@ public class CustomerMapper {
                 customer.getFirstName(),
                 customer.getLastName(),
                 customer.getEmail(),
-                customer.getAddress()
-        );
+                customer.getAddress());
     }
 }

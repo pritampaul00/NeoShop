@@ -1,17 +1,16 @@
+import React from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import keycloak from "../auth/keycloak";
-import {
-  getCustomers,
-  updateCustomer,
-} from "../services/customerService";
+import { getCustomers, createCustomer, updateCustomer } from "../services/customerService";
 import {
   createOrder,
   createRazorpayOrder,
   verifyRazorpayPayment,
 } from "../services/orderService";
 import type { PaymentMethod } from "../services/orderService";
+import { Helmet } from "react-helmet-async";
 
 declare global {
   interface Window {
@@ -170,7 +169,7 @@ function Checkout() {
         },
 
         theme: {
-          color: "#111827",
+          color: "#173e2d",
         },
 
         handler: async function (
@@ -269,7 +268,7 @@ function Checkout() {
           .trim()
           .toLowerCase();
 
-      const customer = customers.find(
+      let customer = customers.find(
         (item) => {
           const normalizedCustomerEmail =
             String(item.email)
@@ -285,9 +284,24 @@ function Checkout() {
       );
 
       if (!customer) {
-        throw new Error(
-          `No customer account found for email: ${email}`
-        );
+        const firstName =
+          String(keycloak.tokenParsed?.given_name || "NeoShop User");
+
+        const lastName =
+          String(keycloak.tokenParsed?.family_name || "");
+
+        const customerId = await createCustomer({
+          firstName,
+          lastName,
+          email,
+        });
+
+        customer = {
+          id: customerId,
+          firstName,
+          lastName,
+          email,
+        };
       }
 
       await updateCustomer({
@@ -372,352 +386,320 @@ function Checkout() {
 
   if (cartItems.length === 0) {
     return (
-      <main className="page">
-        <section className="cart-empty">
+      <React.Fragment>
+        <Helmet>
+          <title>Checkout - NeoShop</title>
+          <meta name="robots" content="noindex, nofollow" />
+          <meta name="description" content="Checkout page - your cart is empty. Continue shopping at NeoShop." />
+        </Helmet>
+        <main className="page">
+          <section className="cart-empty">
+            <p className="section-label">
+              CHECKOUT
+            </p>
 
-          <p className="section-label">
-            CHECKOUT
-          </p>
+            <h1>Your cart is empty</h1>
 
-          <h1>Your cart is empty</h1>
+            <p>
+              Add products before proceeding
+              to checkout.
+            </p>
 
-          <p>
-            Add products before proceeding
-            to checkout.
-          </p>
-
-          <Link
-            to="/"
-            className="continue-shopping-button"
-          >
-            Continue Shopping
-          </Link>
-
-        </section>
-      </main>
+            <Link
+              to="/"
+              className="continue-shopping-button"
+            >
+              Continue Shopping
+            </Link>
+          </section>
+        </main>
+      </React.Fragment>
     );
   }
 
   if (!keycloak.authenticated) {
     return (
-      <main className="page">
-        <section className="cart-empty">
-
-          <p className="section-label">
-            CHECKOUT
-          </p>
-
-          <h1>Login Required</h1>
-
-          <p>
-            Please login to continue with
-            your order.
-          </p>
-
-          <button
-            className="checkout-button"
-            onClick={() =>
-              keycloak.login()
-            }
-          >
-            Login to Continue
-          </button>
-
-          <Link
-            to="/cart"
-            className="continue-shopping-button"
-          >
-            Back to Cart
-          </Link>
-
-        </section>
-      </main>
-    );
-  }
-
-  return (
-    <main className="page">
-
-      <section className="checkout-section">
-
-        <div className="section-header">
-
-          <div>
+      <React.Fragment>
+        <Helmet>
+          <title>Checkout - Login Required - NeoShop</title>
+          <meta name="robots" content="noindex, nofollow" />
+          <meta name="description" content="Login required to proceed with checkout at NeoShop." />
+        </Helmet>
+        <main className="page">
+          <section className="cart-empty">
 
             <p className="section-label">
               CHECKOUT
             </p>
 
-            <h2>
-              Complete Your Order
-            </h2>
+            <h1>Login Required</h1>
 
-          </div>
-
-        </div>
-
-        <div className="checkout-section">
-
-          <h2>
-            Shipping Address
-          </h2>
-
-          {loadingAddress && (
             <p>
-              Loading your saved address...
+              Please login to continue with
+              your order.
             </p>
-          )}
-
-          <div className="address-form">
-
-            <input
-              type="text"
-              placeholder="Street Address"
-              value={address.street}
-              required
-              onChange={(e) =>
-                setAddress({
-                  ...address,
-                  street:
-                    e.target.value,
-                })
-              }
-            />
-
-            <input
-              type="text"
-              placeholder="City"
-              value={address.city}
-              required
-              onChange={(e) =>
-                setAddress({
-                  ...address,
-                  city:
-                    e.target.value,
-                })
-              }
-            />
-
-            <input
-              type="text"
-              placeholder="State"
-              value={address.state}
-              required
-              onChange={(e) =>
-                setAddress({
-                  ...address,
-                  state:
-                    e.target.value,
-                })
-              }
-            />
-
-            <input
-              type="text"
-              placeholder="Postal Code"
-              value={address.postalCode}
-              required
-              onChange={(e) =>
-                setAddress({
-                  ...address,
-                  postalCode:
-                    e.target.value,
-                })
-              }
-            />
-
-            <input
-              type="text"
-              placeholder="Country"
-              value={address.country}
-              required
-              onChange={(e) =>
-                setAddress({
-                  ...address,
-                  country:
-                    e.target.value,
-                })
-              }
-            />
-
-          </div>
-
-        </div>
-
-        <div className="checkout-layout">
-
-          <div className="checkout-form">
-
-            <div className="checkout-card">
-
-              <h3>
-                Payment Method
-              </h3>
-
-              <label className="payment-option">
-
-                <input
-                  type="radio"
-                  value="RAZORPAY"
-                  checked={
-                    paymentMethod ===
-                    "RAZORPAY"
-                  }
-                  onChange={(event) =>
-                    setPaymentMethod(
-                      event.target
-                        .value as PaymentMethod
-                    )
-                  }
-                />
-
-                <span>
-                  Razorpay
-                </span>
-
-              </label>
-
-              <label className="payment-option">
-
-                <input
-                  type="radio"
-                  value="COD"
-                  checked={
-                    paymentMethod === "COD"
-                  }
-                  onChange={(event) =>
-                    setPaymentMethod(
-                      event.target
-                        .value as PaymentMethod
-                    )
-                  }
-                />
-
-                <span>
-                  Cash on Delivery
-                </span>
-
-              </label>
-
-              {paymentMethod ===
-                "RAZORPAY" && (
-                <div className="payment-info">
-
-                  <p>
-                    Pay securely using
-                    Razorpay.
-                  </p>
-
-                  <small>
-                    Credit / Debit Card,
-                    UPI, Net Banking,
-                    Wallets and EMI
-                    are available.
-                  </small>
-
-                </div>
-              )}
-
-              {paymentMethod === "COD" && (
-                <div className="payment-info">
-
-                  <p>
-                    Pay when your order
-                    is delivered.
-                  </p>
-
-                </div>
-              )}
-
-            </div>
-
-          </div>
-
-          <aside className="checkout-summary">
-
-            <h3>
-              Order Summary
-            </h3>
-
-            {cartItems.map((item) => (
-
-              <div
-                className="checkout-item"
-                key={item.id}
-              >
-
-                <div>
-
-                  <span>
-                    {item.name}
-                  </span>
-
-                  <small>
-                    {item.quantity} × ₹ 
-                    {item.price.toFixed(2)}
-                  </small>
-
-                </div>
-
-                <strong>
-                  ₹ 
-                  {(
-                    item.price *
-                    item.quantity
-                  ).toFixed(2)}
-                </strong>
-
-              </div>
-
-            ))}
-
-            <div className="summary-divider" />
-
-            <div className="summary-total">
-
-              <span>
-                Total
-              </span>
-
-              <span>
-                ₹ {cartTotal.toFixed(2)}
-              </span>
-
-            </div>
-
-            {error && (
-              <div className="checkout-error">
-                {error}
-              </div>
-            )}
 
             <button
               className="checkout-button"
-              onClick={handlePlaceOrder}
-              disabled={placingOrder}
+              onClick={() =>
+                keycloak.login()
+              }
             >
-              {placingOrder
-                ? "Processing..."
-                : paymentMethod ===
-                  "RAZORPAY"
-                ? "Pay with Razorpay"
-                : "Place COD Order"}
+              Login to Continue
             </button>
 
             <Link
               to="/cart"
-              className="back-to-cart"
+              className="continue-shopping-button"
             >
-              ← Back to Cart
+              Back to Cart
             </Link>
+          </section>
+        </main>
+      </React.Fragment>
+    );
+  }
 
-          </aside>
-
+  return (
+    <React.Fragment>
+      <Helmet>
+        <title>Checkout - Complete Your Order - NeoShop</title>
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="description" content="Complete your order at NeoShop. Secure checkout with Razorpay or Cash on Delivery." />
+      </Helmet>
+      <main className="page checkout-page-refresh">
+        <div className="checkout-steps" aria-label="Checkout progress">
+          <div className="progress-indicator">
+            <div className="progress-step progress-step-active">
+              <span className="progress-dot">1</span>
+              <span className="progress-label">Cart</span>
+            </div>
+            <span className="progress-line" />
+            <div className="progress-step">
+              <span className="progress-dot">2</span>
+              <span className="progress-label">Delivery</span>
+            </div>
+            <span className="progress-line" />
+            <div className="progress-step">
+              <span className="progress-dot">3</span>
+              <span className="progress-label">Payment</span>
+            </div>
+          </div>
         </div>
 
-      </section>
+        <section className="checkout-section">
+            <div className="section-header">
+              <div>
+                <p className="section-label">CHECKOUT</p>
+                <h2>Complete Your Order</h2>
+              </div>
+            </div>
 
-    </main>
+            <div className="checkout-layout">
+              <div className="checkout-form">
+                <section className="checkout-section">
+                  <h2>Shipping Address</h2>
+
+                  {loadingAddress && (
+                    <p>Loading your saved address...</p>
+                  )}
+
+                  <div className="address-form">
+                    <input
+                      type="text"
+                      placeholder="Street Address"
+                      value={address.street}
+                      required
+                      onChange={(e) =>
+                        setAddress({
+                          ...address,
+                          street:
+                            e.target.value,
+                        })
+                      }
+                      aria-label="Street address"
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="City"
+                      value={address.city}
+                      required
+                      onChange={(e) =>
+                        setAddress({
+                          ...address,
+                          city:
+                            e.target.value,
+                        })
+                      }
+                      aria-label="City"
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="State"
+                      value={address.state}
+                      required
+                      onChange={(e) =>
+                        setAddress({
+                          ...address,
+                          state:
+                            e.target.value,
+                        })
+                      }
+                      aria-label="State"
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="Postal Code"
+                      value={address.postalCode}
+                      required
+                      onChange={(e) =>
+                        setAddress({
+                          ...address,
+                          postalCode:
+                            e.target.value,
+                        })
+                      }
+                      aria-label="Postal code"
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="Country"
+                      value={address.country}
+                      required
+                      onChange={(e) =>
+                        setAddress({
+                          ...address,
+                          country:
+                            e.target.value,
+                        })
+                      }
+                      aria-label="Country"
+                    />
+                  </div>
+                </section>
+
+                <section className="checkout-section">
+                  <h2>Payment Method</h2>
+
+                  <label className="payment-option">
+                    <input
+                      type="radio"
+                      value="RAZORPAY"
+                      checked={
+                        paymentMethod ===
+                        "RAZORPAY"
+                      }
+                      onChange={(event) =>
+                        setPaymentMethod(
+                          event.target
+                            .value as PaymentMethod
+                        )
+                      }
+                    />
+                    <span>
+                      <strong>Razorpay</strong>
+                      <small>Credit / Debit Card, UPI, Net Banking, Wallets &amp; EMI</small>
+                    </span>
+                  </label>
+
+                  <label className="payment-option">
+                    <input
+                      type="radio"
+                      value="COD"
+                      checked={
+                        paymentMethod === "COD"
+                      }
+                      onChange={(event) =>
+                        setPaymentMethod(
+                          event.target
+                            .value as PaymentMethod
+                        )
+                      }
+                    />
+                    <span>
+                      <strong>Cash on Delivery</strong>
+                      <small>Pay when your order is delivered</small>
+                    </span>
+                  </label>
+                </section>
+              </div>
+
+              <aside className="checkout-summary">
+                <p className="section-label">SUMMARY</p>
+                <h2>Your order</h2>
+                {cartItems.map((item) => (
+                  <div
+                    className="checkout-item"
+                    key={item.id}
+                  >
+                    <div>
+                      <span>{item.name}</span>
+                      <small>
+                        {item.quantity} × ₹
+                        {item.price.toFixed(2)}
+                      </small>
+                    </div>
+                    <strong>
+                      ₹
+                      {(
+                        item.price *
+                        item.quantity
+                      ).toFixed(2)}
+                    </strong>
+                  </div>
+                ))}
+
+                <div className="summary-divider" />
+                <div className="summary-row">
+                  <span>Subtotal</span>
+                  <strong>₹{cartTotal.toFixed(2)}</strong>
+                </div>
+                <div className="summary-row">
+                  <span>Shipping</span>
+                  <strong className="free-shipping-label">Free</strong>
+                </div>
+                <div className="summary-divider" />
+                <div className="summary-total">
+                  <span>Total</span>
+                  <strong>₹ {cartTotal.toFixed(2)}</strong>
+                </div>
+
+                {error && (
+                  <div className="checkout-error" role="alert">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  className="checkout-button"
+                  onClick={handlePlaceOrder}
+                  disabled={placingOrder}
+                >
+                  {placingOrder
+                    ? "Processing..."
+                    : paymentMethod ===
+                      "RAZORPAY"
+                    ? "Pay with Razorpay"
+                    : "Place COD Order"}
+                </button>
+
+                <Link
+                  to="/cart"
+                  className="back-to-cart"
+                >
+                  ← Back to Cart
+                </Link>
+
+                <div className="cart-trust-note"><span aria-hidden="true">✓</span> Secure checkout with protected payment</div>
+              </aside>
+            </div>
+        </section>
+      </main>
+    </React.Fragment>
   );
 }
 

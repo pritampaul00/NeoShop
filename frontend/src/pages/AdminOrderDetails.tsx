@@ -141,7 +141,7 @@ function AdminOrderDetails() {
           <div className="order-info-card">
             <span>Total Amount</span>
             <strong>
-              ${Number(order.totalAmount).toFixed(2)}
+               ₹{Number(order.totalAmount).toFixed(2)}
             </strong>
           </div>
 
@@ -173,7 +173,7 @@ function AdminOrderDetails() {
           <span>Order Total</span>
 
           <strong>
-            ${Number(order.totalAmount).toFixed(2)}
+             ₹{Number(order.totalAmount).toFixed(2)}
           </strong>
         </div>
 

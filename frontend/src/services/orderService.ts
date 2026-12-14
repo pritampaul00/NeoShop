@@ -137,3 +137,20 @@ export const cancelOrder = async (
     }
   );
 };
+
+
+/** Order line data returned by the order service. */
+export interface OrderLine {
+  id: number;
+  productId: number;
+  quantity: number;
+}
+
+export const getOrderLines = async (
+  orderId: number
+): Promise<OrderLine[]> => {
+  const response = await api.get<OrderLine[]>(
+    `/api/v1/order-lines/order/${orderId}`
+  );
+  return response.data;
+};

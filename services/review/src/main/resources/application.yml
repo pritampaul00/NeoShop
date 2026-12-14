@@ -1,5 +1,16 @@
+# spring:
+#   config:
+#     import: optional:configserver:http://localhost:8888
+#   application:
+#     name: review-service
+
 spring:
   config:
     import: optional:configserver:http://localhost:8888
   application:
     name: review-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9098/realms/micro-services

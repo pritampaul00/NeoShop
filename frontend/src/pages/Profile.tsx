@@ -6,11 +6,31 @@ import {
   createCustomer,
   updateCustomer,
 } from "../services/customerService";
-import type {
-  Address,
-  Customer,
-  UpdateCustomerRequest,
-} from "../services/customerService";
+import { Helmet } from "react-helmet-async";
+
+type Address = {
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+};
+
+type Customer = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  address?: Address;
+};
+
+type UpdateCustomerRequest = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  address?: Address;
+};
 
 function Profile() {
   const isAdmin =
@@ -322,16 +342,18 @@ function Profile() {
   }
 
   return (
-    <main className="page">
-      <section className="profile-section">
+    <>
+      <Helmet>
+        <title>Profile - NeoShop</title>
+        <meta name="robots" content="noindex, nofollow" />
+        <meta name="description" content="Manage your NeoShop profile, personal information, and shipping address." />
+      </Helmet>
+      <main className="page profile-page-refresh">
+        <section className="profile-section">
         <div className="section-header">
           <div>
-            <p className="section-label">
-              MY ACCOUNT
-            </p>
-
+            <p className="section-label">MY ACCOUNT</p>
             <h1>Profile</h1>
-
             <p>
               {isAdmin
                 ? "Manage your administrator account."
@@ -342,50 +364,52 @@ function Profile() {
 
         {/* PERSONAL INFORMATION */}
 
-        <div className="profile-card">
-          <h2>Personal Information</h2>
+        <div className="profile-section">
+          <div className="profile-card">
+            <h2>Personal Information</h2>
 
-          <div className="profile-form">
-            <div className="profile-field">
-              <label>First Name</label>
+            <div className="profile-form">
+              <div className="profile-field">
+                <label htmlFor="firstName">First Name</label>
+                <input
+                  type="text"
+                  id="firstName"
+                  value={form.firstName}
+                  readOnly={isAdmin}
+                  onChange={(event) =>
+                    handleChange(
+                      "firstName",
+                      event.target.value
+                    )
+                  }
+                />
+              </div>
 
-              <input
-                type="text"
-                value={form.firstName}
-                readOnly={isAdmin}
-                onChange={(event) =>
-                  handleChange(
-                    "firstName",
-                    event.target.value
-                  )
-                }
-              />
-            </div>
+              <div className="profile-field">
+                <label htmlFor="lastName">Last Name</label>
+                <input
+                  type="text"
+                  id="lastName"
+                  value={form.lastName}
+                  readOnly={isAdmin}
+                  onChange={(event) =>
+                    handleChange(
+                      "lastName",
+                      event.target.value
+                    )
+                  }
+                />
+              </div>
 
-            <div className="profile-field">
-              <label>Last Name</label>
-
-              <input
-                type="text"
-                value={form.lastName}
-                readOnly={isAdmin}
-                onChange={(event) =>
-                  handleChange(
-                    "lastName",
-                    event.target.value
-                  )
-                }
-              />
-            </div>
-
-            <div className="profile-field profile-full">
-              <label>Email</label>
-
-              <input
-                type="email"
-                value={form.email}
-                readOnly
-              />
+              <div className="profile-field profile-full">
+                <label htmlFor="email">Email</label>
+                <input
+                  type="email"
+                  id="email"
+                  value={form.email}
+                  readOnly
+                />
+              </div>
             </div>
           </div>
 
@@ -407,10 +431,10 @@ function Profile() {
 
             <div className="profile-form">
               <div className="profile-field profile-full">
-                <label>Street Address</label>
-
+                <label htmlFor="street">Street Address</label>
                 <input
                   type="text"
+                  id="street"
                   value={form.street}
                   onChange={(event) =>
                     handleChange(
@@ -422,10 +446,10 @@ function Profile() {
               </div>
 
               <div className="profile-field">
-                <label>City</label>
-
+                <label htmlFor="city">City</label>
                 <input
                   type="text"
+                  id="city"
                   value={form.city}
                   onChange={(event) =>
                     handleChange(
@@ -437,10 +461,10 @@ function Profile() {
               </div>
 
               <div className="profile-field">
-                <label>State</label>
-
+                <label htmlFor="state">State</label>
                 <input
                   type="text"
+                  id="state"
                   value={form.state}
                   onChange={(event) =>
                     handleChange(
@@ -452,10 +476,10 @@ function Profile() {
               </div>
 
               <div className="profile-field">
-                <label>Postal Code</label>
-
+                <label htmlFor="postalCode">Postal Code</label>
                 <input
                   type="text"
+                  id="postalCode"
                   value={form.postalCode}
                   onChange={(event) =>
                     handleChange(
@@ -467,10 +491,10 @@ function Profile() {
               </div>
 
               <div className="profile-field">
-                <label>Country</label>
-
+                <label htmlFor="country">Country</label>
                 <input
                   type="text"
+                  id="country"
                   value={form.country}
                   onChange={(event) =>
                     handleChange(
@@ -483,13 +507,13 @@ function Profile() {
             </div>
 
             {error && (
-              <div className="profile-error">
+              <div className="profile-error" role="alert">
                 {error}
               </div>
             )}
 
             {success && (
-              <div className="profile-success">
+              <div className="profile-success" role="status">
                 {success}
               </div>
             )}
@@ -518,13 +542,13 @@ function Profile() {
         {/* ADMIN ERROR / SUCCESS */}
 
         {isAdmin && error && (
-          <div className="profile-error">
+          <div className="profile-error" role="alert">
             {error}
           </div>
         )}
 
         {isAdmin && success && (
-          <div className="profile-success">
+          <div className="profile-success" role="status">
             {success}
           </div>
         )}
@@ -550,7 +574,10 @@ function Profile() {
         </div>
       </section>
     </main>
+    </>
   );
 }
+
+export type { Address, Customer, UpdateCustomerRequest };
 
 export default Profile;

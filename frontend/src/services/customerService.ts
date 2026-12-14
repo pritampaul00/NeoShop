@@ -21,7 +21,7 @@ export interface UpdateCustomerRequest {
   firstName: string;
   lastName: string;
   email: string;
-  address: Address;
+  address?: Address;
 }
 
 export const getCustomers = async (): Promise<Customer[]> => {
@@ -32,8 +32,19 @@ export const getCustomers = async (): Promise<Customer[]> => {
   return response.data;
 };
 
+// export const createCustomer = async (
+//   customer: UpdateCustomerRequest
+// ): Promise<string> => {
+//   const response = await api.post<string>(
+//     "/api/v1/customers",
+//     customer
+//   );
+
+//   return response.data;
+// };
+
 export const createCustomer = async (
-  customer: UpdateCustomerRequest
+  customer: Omit<UpdateCustomerRequest, "id">
 ): Promise<string> => {
   const response = await api.post<string>(
     "/api/v1/customers",

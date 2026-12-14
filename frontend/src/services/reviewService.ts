@@ -17,8 +17,6 @@ export interface ReviewSummary {
 
 export interface CreateReviewRequest {
   productId: number;
-  customerId: string;
-  customerName: string;
   rating: number;
   comment: string;
 }
@@ -55,22 +53,17 @@ export const createReview = async (
 };
 
 export const deleteReview = async (
-  reviewId: string,
-  customerId: string
+  reviewId: string
 ): Promise<void> => {
-  await api.delete(`/api/v1/reviews/${reviewId}`, {
-    params: {
-      customerId,
-    },
-  });
+  await api.delete(`/api/v1/reviews/${reviewId}`);
 };
 
 export const hasPurchasedProduct = async (
-  customerId: string,
+  _customerId: string,
   productId: number
 ): Promise<boolean> => {
   const response = await api.get<boolean>(
-    `/api/v1/order-lines/customer/${customerId}/product/${productId}/purchased`
+    `/api/v1/reviews/eligibility/product/${productId}`
   );
 
   return response.data;

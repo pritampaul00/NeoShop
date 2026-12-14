@@ -1,4 +1,6 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
+
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import "./neo-design.css";
 
 import Products from "./pages/Products";
 import Cart from "./pages/Cart";
@@ -18,7 +20,6 @@ import AdminOrderDetails from "./pages/AdminOrderDetails";
 
 function App() {
   const username = keycloak.tokenParsed?.preferred_username;
-
   const { cartCount } = useCart();
   const { wishlistItems } = useWishlist();
 
@@ -30,53 +31,51 @@ function App() {
 
   return (
     <BrowserRouter>
-      <header className="navbar">
+      <nav className="navbar">
         <div className="navbar-inner">
           <Link to={isAdmin ? "/admin" : "/"} className="logo">
-            NeoShop
+            <span className="logo-mark">N</span>
+            <span className="logo-text">NeoShop</span>
           </Link>
 
-          {!isAdmin && (
-            <nav className="nav-links">
-              <Link to="/">Products</Link>
+          <div className="nav-links" aria-label="Main navigation">
+            <NavLink to="/" className="nav-link">
+              Discover
+            </NavLink>
 
-              {isAuthenticated && (
-                <>
-                  <Link to="/orders">
-                    My Orders
-                  </Link>
+            {isAuthenticated && (
+              <>
+                <NavLink to="/orders" className="nav-link">
+                  My Orders
+                </NavLink>
 
-                  <Link to="/wishlist">
-                    Wishlist ({wishlistItems.length})
-                  </Link>
-                </>
-              )}
+                <NavLink to="/wishlist" className="nav-link">
+                  Wishlist ({wishlistItems.length})
+                </NavLink>
+              </>
+            )}
 
-              <Link to="/cart">
-                Cart ({cartCount})
-              </Link>
+            <NavLink to="/cart" className="nav-link">
+              Cart ({cartCount})
+            </NavLink>
 
-              {isAuthenticated && (
-                <Link to="/profile">
-                  Profile
-                </Link>
-              )}
-            </nav>
-          )}
+            {isAuthenticated && (
+              <NavLink to="/profile" className="nav-link">
+                Profile
+              </NavLink>
+            )}
+          </div>
 
           <div className="user-section">
             {isAuthenticated ? (
               <>
                 {isAdmin && (
-                  <Link
-                    to="/profile"
-                    className="profile-link"
-                  >
+                  <Link to="/profile" className="user-profile-link">
                     Profile
                   </Link>
                 )}
 
-                <span>Hi, {username}</span>
+                <span className="user-greeting">Hi, {username}</span>
 
                 <button
                   className="logout-button"
@@ -87,7 +86,7 @@ function App() {
               </>
             ) : (
               <>
-                <span>Hi, Guest</span>
+                <span className="user-greeting">Welcome</span>
 
                 <button
                   className="logout-button"
@@ -99,47 +98,72 @@ function App() {
             )}
           </div>
         </div>
-      </header>
+      </nav>
+
+      {!isAdmin && (
+        <>
+          <button
+            type="button"
+            className="hamburger"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            onClick={() => {
+              document.querySelector(".mobile-nav-overlay")?.classList.toggle("active");
+              document.querySelector(".mobile-nav")?.classList.toggle("active");
+            }}
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+
+          <div className="mobile-nav-overlay" />
+
+          <div className="mobile-nav">
+            <NavLink to="/" className="nav-link">
+              Discover
+            </NavLink>
+
+            {isAuthenticated && (
+              <>
+                <NavLink to="/orders" className="nav-link">
+                  My Orders
+                </NavLink>
+
+                <NavLink to="/wishlist" className="nav-link">
+                  Wishlist ({wishlistItems.length})
+                </NavLink>
+              </>
+            )}
+
+            <NavLink to="/cart" className="nav-link">
+              Cart ({cartCount})
+            </NavLink>
+
+            {isAuthenticated && (
+              <NavLink to="/profile" className="nav-link">
+                Profile
+              </NavLink>
+            )}
+          </div>
+        </>
+      )}
 
       <Routes>
-        {/* Public routes */}
-
         <Route
           path="/"
-          element={
-            isAdmin ? (
-              <Navigate to="/admin" replace />
-            ) : (
-              <Products />
-            )
-          }
+          element={isAdmin ? <Navigate to="/admin" replace /> : <Products />}
         />
 
         <Route
           path="/products/:productId"
-          element={
-            isAdmin ? (
-              <Navigate to="/admin" replace />
-            ) : (
-              <ProductDetails />
-            )
-          }
+          element={isAdmin ? <Navigate to="/admin" replace /> : <ProductDetails />}
         />
-
-        {/* Cart is public */}
 
         <Route
           path="/cart"
-          element={
-            isAdmin ? (
-              <Navigate to="/admin" replace />
-            ) : (
-              <Cart />
-            )
-          }
+          element={isAdmin ? <Navigate to="/admin" replace /> : <Cart />}
         />
-
-        {/* Checkout requires authentication */}
 
         <Route
           path="/checkout"
@@ -154,8 +178,6 @@ function App() {
           }
         />
 
-        {/* Order confirmation requires authentication */}
-
         <Route
           path="/order-confirmation"
           element={
@@ -169,19 +191,9 @@ function App() {
           }
         />
 
-        {/* Orders require authentication */}
-
         <Route
           path="/orders"
-          element={
-            !isAuthenticated ? (
-              <Navigate to="/" replace />
-            ) : isAdmin ? (
-              <Navigate to="/admin" replace />
-            ) : (
-              <Orders />
-            )
-          }
+          element={isAdmin ? <Navigate to="/admin" replace /> : <Orders />}
         />
 
         <Route
@@ -197,8 +209,6 @@ function App() {
           }
         />
 
-        {/* Wishlist requires authentication */}
-
         <Route
           path="/wishlist"
           element={
@@ -212,53 +222,26 @@ function App() {
           }
         />
 
-        {/* Profile requires authentication */}
-
         <Route
           path="/profile"
-          element={
-            !isAuthenticated ? (
-              <Navigate to="/" replace />
-            ) : (
-              <Profile />
-            )
-          }
+          element={isAdmin ? <Navigate to="/admin" replace /> : <Profile />}
         />
-
-        {/* Admin */}
 
         <Route
           path="/admin"
-          element={
-            isAdmin ? (
-              <AdminDashboard />
-            ) : (
-              <Navigate to="/" replace />
-            )
-          }
+          element={isAdmin ? <AdminDashboard /> : <Navigate to="/" replace />}
         />
 
         <Route
           path="/admin/orders/:orderId"
           element={
-            isAdmin ? (
-              <AdminOrderDetails />
-            ) : (
-              <Navigate to="/" replace />
-            )
+            isAdmin ? <AdminOrderDetails /> : <Navigate to="/" replace />
           }
         />
 
-        {/* Unknown route */}
-
         <Route
           path="*"
-          element={
-            <Navigate
-              to={isAdmin ? "/admin" : "/"}
-              replace
-            />
-          }
+          element={<Navigate to={isAdmin ? "/admin" : "/"} replace />}
         />
       </Routes>
     </BrowserRouter>

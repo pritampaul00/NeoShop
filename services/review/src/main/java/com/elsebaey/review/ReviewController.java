@@ -2,6 +2,8 @@ package com.elsebaey.review;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,38 +20,64 @@ public class ReviewController {
 
     @PostMapping
     public ResponseEntity<ReviewResponse> createReview(
-            @Valid @RequestBody ReviewRequest request
+            @Valid @RequestBody ReviewRequest request,
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        String keycloakUserId = jwt.getSubject();
+        String email = jwt.getClaimAsString("email");
+        String customerName = jwt.getClaimAsString("name");
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalStateException("Your account token does not contain an email address.");
+        }
+        if (customerName == null || customerName.isBlank()) {
+            customerName = jwt.getClaimAsString("preferred_username");
+        }
+        if (customerName == null || customerName.isBlank()) {
+            customerName = email;
+        }
+
         return ResponseEntity.ok(
-                reviewService.createReview(request)
+                reviewService.createReview(request, keycloakUserId, customerName, email)
         );
     }
 
+    @GetMapping("/eligibility/product/{productId}")
+public ResponseEntity<Boolean> canReviewProduct(
+        @PathVariable Integer productId,
+        @AuthenticationPrincipal Jwt jwt
+) {
+    if (jwt == null) {
+        return ResponseEntity.status(401).build();
+    }
+
+    String email = jwt.getClaimAsString("email");
+
+    if (email == null || email.isBlank()) {
+        return ResponseEntity.ok(false);
+    }
+
+    return ResponseEntity.ok(
+            reviewService.hasPurchasedProduct(email, productId)
+    );
+}
+
     @GetMapping("/product/{productId}")
-    public ResponseEntity<List<ReviewResponse>> getReviewsByProduct(
-            @PathVariable Integer productId
-    ) {
-        return ResponseEntity.ok(
-                reviewService.getReviewsByProduct(productId)
-        );
+    public ResponseEntity<List<ReviewResponse>> getReviewsByProduct(@PathVariable Integer productId) {
+        return ResponseEntity.ok(reviewService.getReviewsByProduct(productId));
     }
 
     @GetMapping("/product/{productId}/summary")
-    public ResponseEntity<ReviewSummary> getReviewSummary(
-            @PathVariable Integer productId
-    ) {
-        return ResponseEntity.ok(
-                reviewService.getReviewSummary(productId)
-        );
+    public ResponseEntity<ReviewSummary> getReviewSummary(@PathVariable Integer productId) {
+        return ResponseEntity.ok(reviewService.getReviewSummary(productId));
     }
 
     @DeleteMapping("/{reviewId}")
     public ResponseEntity<Void> deleteReview(
             @PathVariable String reviewId,
-            @RequestParam String customerId
+            @AuthenticationPrincipal Jwt jwt
     ) {
-        reviewService.deleteReview(reviewId, customerId);
-
+        reviewService.deleteReview(reviewId, jwt.getSubject());
         return ResponseEntity.noContent().build();
     }
 }
